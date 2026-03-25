@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import quizzes from '../../data/quizzes.js';
 
-const PASS_THRESHOLD = 0.8; // 80% to pass
+const PASS_THRESHOLD = 0.8;
 
 export default function ModuleQuiz({ moduleId, onComplete }) {
   const questions = quizzes[moduleId];
-  const [answers, setAnswers]   = useState({});   // { questionId: selectedIndex }
+  const [answers, setAnswers]     = useState({});
   const [submitted, setSubmitted] = useState(false);
 
   if (!questions || questions.length === 0) return null;
@@ -22,7 +22,10 @@ export default function ModuleQuiz({ moduleId, onComplete }) {
     setSubmitted(true);
     const score  = questions.filter((q) => answers[q.id] === q.correctIndex).length;
     const passed = score / questions.length >= PASS_THRESHOLD;
-    onComplete?.({ moduleId, score, total: questions.length, passed });
+    const wrong  = questions
+      .filter((q) => answers[q.id] !== q.correctIndex)
+      .map((q) => ({ id: q.id, question: q.question, options: q.options, correctIndex: q.correctIndex, explanation: q.explanation }));
+    onComplete?.({ moduleId, score, total: questions.length, passed, wrong });
   };
 
   const handleRetry = () => {
@@ -43,7 +46,6 @@ export default function ModuleQuiz({ moduleId, onComplete }) {
       {questions.map((q, qi) => {
         const selected  = answers[q.id];
         const isCorrect = submitted && selected === q.correctIndex;
-        const isWrong   = submitted && selected !== undefined && selected !== q.correctIndex;
 
         return (
           <div key={q.id} className={`quiz-question${submitted ? ' quiz-question--done' : ''}`}>
@@ -84,9 +86,7 @@ export default function ModuleQuiz({ moduleId, onComplete }) {
         </button>
       ) : (
         <div className={`quiz-result${passed ? ' quiz-result--pass' : ' quiz-result--fail'}`}>
-          <div className="quiz-result-score">
-            {score}/{questions.length} correct
-          </div>
+          <div className="quiz-result-score">{score}/{questions.length} correct</div>
           <div className="quiz-result-label">
             {passed
               ? 'Module passed — well done.'
